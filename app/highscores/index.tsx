@@ -1,22 +1,20 @@
 import React, { useCallback, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import type { RootStackParamList } from '../../App'
 import { getHighScores, HighScoreEntry } from '../../utils/storage'
 import { formatArcadeTime } from '../../utils/formattime'
+import { COLORS } from '../../styles/colors'
+import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
+import { LAYOUT } from '../../styles/layout'
 
-const MONO_FONT = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-})
-
-const RANK_COLORS: Record<number, string> = {
-  1: '#FFD700',
-  2: '#C0C0C0',
-  3: '#CD7F32',
+function getRankColor(rank: number): string {
+  if (rank === 1) return COLORS.rank1
+  if (rank === 2) return COLORS.rank2
+  if (rank === 3) return COLORS.rank3
+  return COLORS.rankOther
 }
 
 export default function HighscoresScreen() {
@@ -51,112 +49,134 @@ export default function HighscoresScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-      <View style={styles.header}>
-        <Text style={styles.title}>HIGH SCORES</Text>
-        <Text style={styles.subtitle}>TOP 10 BOREDOM RECORDS</Text>
-      </View>
-
-      {!loading && scores.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>NO RECORDS YET</Text>
-          <Text style={styles.emptySubtext}>
-            Embrace boredom to etch your initials onto the board.
+    <ScrollView
+      style={LAYOUT.screen}
+      contentContainerStyle={LAYOUT.scrollContent}
+    >
+      <View style={LAYOUT.column}>
+        <View style={styles.header}>
+          <Text style={TYPOGRAPHY.eyebrow}>HALL OF STILLNESS</Text>
+          <Text style={styles.title}>HIGH SCORES</Text>
+          <Text style={styles.subtitle}>
+            Top 10 longest sessions without breaking.
           </Text>
+        </View>
+
+        {!loading && scores.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>THE BOARD IS EMPTY</Text>
+            <Text style={styles.emptySubtext}>
+              Nobody has claimed #1 yet. Sit with the clock and carve your initials in.
+            </Text>
+            <TouchableOpacity
+              style={LAYOUT.primaryButton}
+              onPress={() => navigation.navigate('Begin')}
+              activeOpacity={0.85}
+            >
+              <Text style={LAYOUT.primaryButtonText}>CLAIM #1  →</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.board}>
+            <View style={styles.tableHeader}>
+              <Text style={[styles.colHeader, styles.colRank]}>RNK</Text>
+              <Text style={[styles.colHeader, styles.colInitials]}>INIT</Text>
+              <Text style={[styles.colHeader, styles.colTime]}>TIME</Text>
+              <Text style={[styles.colHeader, styles.colDate]}>DATE</Text>
+            </View>
+
+            {scores.map((entry, idx) => {
+              const rank = idx + 1
+              const isHighlighted = Boolean(highlightId && entry.id === highlightId)
+              const rankColor = getRankColor(rank)
+
+              return (
+                <View
+                  key={entry.id}
+                  style={[
+                    styles.row,
+                    rank === 1 && styles.rowTop,
+                    isHighlighted && styles.rowHighlighted,
+                  ]}
+                >
+                  <Text style={[styles.rankText, styles.colRank, { color: rankColor }]}>
+                    {String(rank).padStart(2, '0')}
+                  </Text>
+
+                  <View style={[styles.initialsCell, styles.colInitials]}>
+                    <Text
+                      style={[
+                        styles.initialsText,
+                        { color: rank <= 3 ? COLORS.textPrimary : COLORS.textSecondary },
+                      ]}
+                    >
+                      {entry.initials}
+                    </Text>
+                    {isHighlighted && <Text style={styles.newBadge}>NEW</Text>}
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.timeText,
+                      styles.colTime,
+                      rank === 1 && styles.timeTop,
+                    ]}
+                  >
+                    {formatArcadeTime(entry.duration)}
+                  </Text>
+
+                  <Text style={[styles.dateText, styles.colDate]}>
+                    {formatDate(entry.timestamp)}
+                  </Text>
+                </View>
+              )
+            })}
+          </View>
+        )}
+
+        <View style={styles.footer}>
+          {scores.length > 0 && (
+            <TouchableOpacity
+              style={LAYOUT.primaryButton}
+              onPress={() => navigation.navigate('Begin')}
+              activeOpacity={0.85}
+            >
+              <Text style={LAYOUT.primaryButtonText}>BEAT THE BOARD  →</Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
-            style={styles.beginButton}
-            onPress={() => navigation.navigate('Begin')}
+            style={LAYOUT.ghostButton}
+            onPress={() => navigation.navigate('MainMenu')}
           >
-            <Text style={styles.beginButtonText}>Begin Session</Text>
+            <Text style={LAYOUT.ghostButtonText}>← BACK TO MENU</Text>
           </TouchableOpacity>
         </View>
-      ) : (
-        <View style={styles.board}>
-          <View style={styles.tableHeader}>
-            <Text style={[styles.colHeader, styles.colRank]}>RANK</Text>
-            <Text style={[styles.colHeader, styles.colInitials]}>NAME</Text>
-            <Text style={[styles.colHeader, styles.colTime]}>TIME</Text>
-            <Text style={[styles.colHeader, styles.colDate]}>DATE</Text>
-          </View>
-
-          {scores.map((entry, idx) => {
-            const rank = idx + 1
-            const isHighlighted = Boolean(highlightId && entry.id === highlightId)
-            const rankColor = RANK_COLORS[rank] ?? '#666'
-
-            return (
-              <View
-                key={entry.id}
-                style={[styles.row, isHighlighted && styles.rowHighlighted]}
-              >
-                <Text style={[styles.rankText, styles.colRank, { color: rankColor }]}>
-                  #{rank}
-                </Text>
-
-                <View style={[styles.initialsCell, styles.colInitials]}>
-                  <Text style={[styles.initialsText, rank === 1 && styles.topInitials]}>
-                    {entry.initials}
-                  </Text>
-                  {isHighlighted && <Text style={styles.newBadge}>NEW</Text>}
-                </View>
-
-                <Text style={[styles.timeText, styles.colTime]}>
-                  {formatArcadeTime(entry.duration)}
-                </Text>
-
-                <Text style={[styles.dateText, styles.colDate]}>
-                  {formatDate(entry.timestamp)}
-                </Text>
-              </View>
-            )
-          })}
-        </View>
-      )}
-
-      <TouchableOpacity
-        style={styles.secondaryButton}
-        onPress={() => navigation.navigate('MainMenu')}
-      >
-        <Text style={styles.secondaryText}>Back to Menu</Text>
-      </TouchableOpacity>
+      </View>
     </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000',
-  },
-  contentContainer: {
-    padding: 24,
-    paddingTop: 56,
-    paddingBottom: 40,
-  },
   header: {
-    alignItems: 'center',
-    marginBottom: 28,
+    marginBottom: 24,
   },
   title: {
-    color: '#fff',
-    fontFamily: MONO_FONT,
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: 4,
-    marginBottom: 6,
+    ...TYPOGRAPHY.screenTitle,
+    fontSize: 30,
+    marginTop: 8,
+    marginBottom: 8,
   },
   subtitle: {
-    color: '#666',
-    fontFamily: MONO_FONT,
-    fontSize: 12,
-    letterSpacing: 2,
+    color: COLORS.textMuted,
+    fontSize: 14,
   },
   board: {
-    backgroundColor: '#111',
-    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#222',
-    paddingVertical: 12,
+    borderColor: COLORS.border,
+    paddingVertical: 14,
     paddingHorizontal: 14,
   },
   tableHeader: {
@@ -165,29 +185,32 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     marginBottom: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
+    borderBottomColor: COLORS.border,
   },
   colHeader: {
-    color: '#555',
+    color: COLORS.textFaint,
     fontFamily: MONO_FONT,
-    fontSize: 11,
-    letterSpacing: 1.5,
+    fontSize: 10,
+    letterSpacing: 2,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     borderRadius: 8,
     marginVertical: 2,
   },
+  rowTop: {
+    backgroundColor: COLORS.surfaceElevated,
+  },
   rowHighlighted: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: '#fff',
+    borderColor: COLORS.borderBright,
   },
   colRank: {
-    width: 48,
+    width: 44,
   },
   colInitials: {
     flex: 1,
@@ -197,13 +220,14 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   colDate: {
-    width: 66,
+    width: 64,
     textAlign: 'right',
   },
   rankText: {
     fontFamily: MONO_FONT,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
+    letterSpacing: 1,
   },
   initialsCell: {
     flexDirection: 'row',
@@ -211,75 +235,60 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   initialsText: {
-    color: '#fff',
     fontFamily: MONO_FONT,
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: '700',
     letterSpacing: 4,
   },
-  topInitials: {
-    color: '#FFD700',
-  },
   newBadge: {
-    color: '#000',
-    backgroundColor: '#fff',
+    color: COLORS.invertedText,
+    backgroundColor: COLORS.invertedBg,
     fontFamily: MONO_FONT,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '700',
+    letterSpacing: 1,
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 4,
     overflow: 'hidden',
   },
   timeText: {
-    color: '#eee',
+    color: COLORS.textSecondary,
     fontFamily: MONO_FONT,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
   },
+  timeTop: {
+    color: COLORS.textPrimary,
+    fontWeight: '700',
+  },
   dateText: {
-    color: '#666',
+    color: COLORS.textMuted,
     fontFamily: MONO_FONT,
-    fontSize: 12,
+    fontSize: 11,
   },
   emptyCard: {
-    backgroundColor: '#111',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#222',
-    padding: 32,
+    ...LAYOUT.card,
+    padding: 28,
     alignItems: 'center',
   },
   emptyTitle: {
-    color: '#fff',
+    color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
-    fontSize: 18,
+    fontSize: 16,
+    fontWeight: '700',
     letterSpacing: 3,
     marginBottom: 10,
   },
   emptySubtext: {
-    color: '#666',
+    color: COLORS.textMuted,
     fontSize: 14,
+    lineHeight: 21,
     textAlign: 'center',
     marginBottom: 24,
   },
-  beginButton: {
-    backgroundColor: '#222',
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    borderRadius: 10,
-  },
-  beginButtonText: {
-    color: '#fff',
-    fontSize: 16,
-  },
-  secondaryButton: {
-    marginTop: 28,
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  secondaryText: {
-    color: '#666',
-    fontSize: 16,
+  footer: {
+    marginTop: 20,
+    gap: 8,
   },
 })

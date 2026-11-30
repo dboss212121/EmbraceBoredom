@@ -15,12 +15,10 @@ import type { RootStackParamList } from '../../App'
 import InitialsPicker from '../../components/InitialsPicker'
 import { getHighScoreRank, saveHighScore } from '../../utils/storage'
 import { formatArcadeTime } from '../../utils/formattime'
-
-const MONO_FONT = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-})
+import { getSessionVerdict } from '../../utils/philosophy'
+import { COLORS } from '../../styles/colors'
+import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
+import { LAYOUT } from '../../styles/layout'
 
 export default function SessionEndScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -65,33 +63,36 @@ export default function SessionEndScreen() {
   }
 
   const goHome = () => navigation.replace('MainMenu')
+  const goAgain = () => navigation.replace('Begin')
   const goShare = () => navigation.navigate('Share')
   const goHighscores = () =>
     navigation.navigate('Highscores', submitted ? { highlightId: submitted.id } : undefined)
 
   const showInitialsEntry = !checkingScore && qualifyingRank !== null && !submitted && !skipped
+  const verdict = getSessionVerdict(numericDuration)
 
   if (showInitialsEntry) {
     return (
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={LAYOUT.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.container}
+          style={LAYOUT.screen}
+          contentContainerStyle={LAYOUT.centeredContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.inner}>
-            <Text style={styles.newRecordBadge}>
-              {qualifyingRank === 1
-                ? '★ NEW #1 HIGH SCORE ★'
-                : `★ NEW HIGH SCORE · RANK #${qualifyingRank} ★`}
-            </Text>
-            <Text style={styles.title}>Session Complete</Text>
-            <Text style={styles.duration}>
-              {formatArcadeTime(numericDuration)} ({numericDuration}s)
-            </Text>
+          <View style={[LAYOUT.column, styles.centerCol]}>
+            <View style={styles.recordBadge}>
+              <Text style={styles.recordBadgeText}>
+                {qualifyingRank === 1
+                  ? 'NEW #1 RECORD'
+                  : `TOP 10 · RANK #${qualifyingRank}`}
+              </Text>
+            </View>
+
+            <Text style={styles.duration}>{formatArcadeTime(numericDuration)}</Text>
+            <Text style={styles.verdict}>{verdict}</Text>
 
             <InitialsPicker
               onSubmit={handleSubmitInitials}
@@ -105,107 +106,112 @@ export default function SessionEndScreen() {
   }
 
   return (
-    <TouchableOpacity style={styles.container} onPress={goHome} activeOpacity={1}>
-      <View style={styles.inner}>
-        <Text style={styles.title}>Session Complete</Text>
-        <Text style={styles.duration}>
-          {formatArcadeTime(numericDuration)} ({numericDuration}s)
-        </Text>
+    <ScrollView
+      style={LAYOUT.screen}
+      contentContainerStyle={LAYOUT.centeredContent}
+    >
+      <View style={[LAYOUT.column, styles.centerCol]}>
+        <Text style={TYPOGRAPHY.eyebrow}>SESSION TERMINATED</Text>
+        <Text style={styles.duration}>{formatArcadeTime(numericDuration)}</Text>
+        <Text style={styles.verdict}>{verdict}</Text>
 
         {submitted && (
           <View style={styles.savedBanner}>
             <Text style={styles.savedBannerText}>
-              RECORDED AS {submitted.initials} · #{submitted.rank}
+              LOGGED AS {submitted.initials} · #{submitted.rank}
             </Text>
           </View>
         )}
 
-        <TouchableOpacity style={styles.button} onPress={goHighscores}>
-          <Text style={styles.buttonText}>
-            {submitted ? 'View Highscores' : 'Highscores'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={LAYOUT.primaryButton}
+            onPress={goAgain}
+            activeOpacity={0.85}
+          >
+            <Text style={LAYOUT.primaryButtonText}>GO LONGER  →</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity style={styles.button} onPress={goShare}>
-          <Text style={styles.buttonText}>Share</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={LAYOUT.secondaryButton}
+            onPress={goHighscores}
+            activeOpacity={0.75}
+          >
+            <Text style={LAYOUT.secondaryButtonText}>
+              {submitted ? 'VIEW HIGHSCORES' : 'HIGHSCORES'}
+            </Text>
+          </TouchableOpacity>
 
-        <Text style={styles.tapHint}>Tap anywhere to return</Text>
+          <TouchableOpacity
+            style={LAYOUT.secondaryButton}
+            onPress={goShare}
+            activeOpacity={0.75}
+          >
+            <Text style={LAYOUT.secondaryButtonText}>CHALLENGE A FRIEND</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={LAYOUT.ghostButton} onPress={goHome}>
+            <Text style={LAYOUT.ghostButtonText}>← BACK TO MENU</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </TouchableOpacity>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-    backgroundColor: '#000',
-  },
-  container: {
-    flexGrow: 1,
-    backgroundColor: '#000',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  inner: {
-    width: '100%',
-    maxWidth: 360,
+  centerCol: {
     alignItems: 'center',
   },
-  newRecordBadge: {
-    color: '#FFD700',
+  recordBadge: {
+    backgroundColor: COLORS.invertedBg,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
+    marginBottom: 18,
+  },
+  recordBadgeText: {
+    color: COLORS.invertedText,
     fontFamily: MONO_FONT,
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 2,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  title: {
-    color: '#fff',
-    fontSize: 32,
-    marginBottom: 10,
-    textAlign: 'center',
+    letterSpacing: 2.5,
   },
   duration: {
-    color: '#aaa',
+    color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
-    fontSize: 22,
+    fontSize: 56,
+    fontWeight: '700',
+    letterSpacing: 4,
+    marginTop: 8,
+    marginBottom: 10,
+  },
+  verdict: {
+    color: COLORS.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
     marginBottom: 28,
+    maxWidth: 320,
   },
   savedBanner: {
-    backgroundColor: '#111',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#fff',
-    borderRadius: 10,
+    borderColor: COLORS.borderBright,
+    borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 18,
     marginBottom: 24,
   },
   savedBannerText: {
-    color: '#fff',
+    color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 2.5,
   },
-  button: {
-    backgroundColor: '#222',
-    paddingVertical: 18,
-    paddingHorizontal: 28,
-    borderRadius: 10,
-    marginBottom: 14,
-    width: '80%',
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 18,
-  },
-  tapHint: {
-    color: '#666',
-    fontSize: 14,
-    marginTop: 10,
+  actions: {
+    width: '100%',
+    gap: 10,
   },
 })

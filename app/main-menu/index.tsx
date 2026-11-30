@@ -1,58 +1,229 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
-import { useNavigation } from '@react-navigation/native'
+import React, { useCallback, useState } from 'react'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../../App'
+import { getHighScores, getSessions } from '../../utils/storage'
+import { formatArcadeTime } from '../../utils/formattime'
+import { COLORS } from '../../styles/colors'
+import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
+import { LAYOUT } from '../../styles/layout'
 
 export default function MainMenuScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
+  const [bestTime, setBestTime] = useState<number>(0)
+  const [sessionCount, setSessionCount] = useState<number>(0)
+  const [topInitials, setTopInitials] = useState<string | null>(null)
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true
+      async function loadOverview() {
+        const [sessions, highScores] = await Promise.all([
+          getSessions(),
+          getHighScores(),
+        ])
+        if (!active) return
+
+        setSessionCount(sessions.length)
+        const maxSession = sessions.reduce((max, s) => Math.max(max, s.duration), 0)
+        const topScore = highScores[0]
+
+        if (topScore && topScore.duration >= maxSession) {
+          setBestTime(topScore.duration)
+          setTopInitials(topScore.initials)
+        } else {
+          setBestTime(maxSession)
+          setTopInitials(null)
+        }
+      }
+      loadOverview()
+      return () => {
+        active = false
+      }
+    }, [])
+  )
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Embrace Boredom</Text>
+    <ScrollView
+      style={LAYOUT.screen}
+      contentContainerStyle={LAYOUT.centeredContent}
+    >
+      <View style={LAYOUT.column}>
+        <View style={styles.header}>
+          <Text style={TYPOGRAPHY.eyebrow}>ANTI-DOPAMINE PROTOCOL</Text>
+          <Text style={styles.title}>EMBRACE{'\n'}BOREDOM</Text>
+          <Text style={styles.tagline}>
+            No feed. No noise. Just you against the clock.
+          </Text>
+        </View>
 
-      <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Begin')}>
-        <Text style={styles.buttonText}>Begin</Text>
-      </TouchableOpacity>
+        <View style={styles.statsStrip}>
+          <View style={styles.statCell}>
+            <Text style={styles.statLabel}>RECORD TO BEAT</Text>
+            <Text style={styles.statValue}>
+              {bestTime > 0 ? formatArcadeTime(bestTime) : '--:--'}
+              {topInitials ? `  ${topInitials}` : ''}
+            </Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statCell}>
+            <Text style={styles.statLabel}>SESSIONS</Text>
+            <Text style={styles.statValue}>{sessionCount}</Text>
+          </View>
+        </View>
 
-      <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Why')}>
-        <Text style={styles.buttonText}>Why Boredom?</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.primaryCta}
+          onPress={() => navigation.navigate('Begin')}
+          activeOpacity={0.85}
+        >
+          <Text style={LAYOUT.primaryButtonText}>BEGIN SESSION  →</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Progress')}>
-        <Text style={styles.buttonText}>Your Progress</Text>
-      </TouchableOpacity>
+        <View style={styles.menuList}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('Why')}
+            activeOpacity={0.75}
+          >
+            <View>
+              <Text style={styles.menuLabel}>WHY BOREDOM?</Text>
+              <Text style={styles.menuSub}>The anti-scroll manifesto</Text>
+            </View>
+            <Text style={styles.menuIndex}>01</Text>
+          </TouchableOpacity>
 
-      <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Highscores')}>
-        <Text style={styles.buttonText}>Highscores</Text>
-      </TouchableOpacity>
-    </View>
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('Highscores')}
+            activeOpacity={0.75}
+          >
+            <View>
+              <Text style={styles.menuLabel}>HIGHSCORES</Text>
+              <Text style={styles.menuSub}>Top 10 endurance records</Text>
+            </View>
+            <Text style={styles.menuIndex}>02</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => navigation.navigate('Progress')}
+            activeOpacity={0.75}
+          >
+            <View>
+              <Text style={styles.menuLabel}>YOUR PROGRESS</Text>
+              <Text style={styles.menuSub}>Weekly stillness log</Text>
+            </View>
+            <Text style={styles.menuIndex}>03</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.footerNote}>
+          THE LONGER YOU LAST, THE QUIETER THE WORLD GETS.
+        </Text>
+      </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 20,
+  header: {
+    marginBottom: 28,
   },
   title: {
-    color: '#fff',
-    fontSize: 32,
-    marginBottom: 40,
+    color: COLORS.textPrimary,
+    fontFamily: MONO_FONT,
+    fontSize: 36,
+    fontWeight: '700',
+    letterSpacing: 4,
+    lineHeight: 44,
+    marginTop: 10,
+    marginBottom: 12,
   },
-  button: {
-    backgroundColor: '#222',
-    paddingVertical: 18,
-    paddingHorizontal: 28,
+  tagline: {
+    color: COLORS.textMuted,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  statsStrip: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     borderRadius: 10,
-    marginVertical: 10,
-    width: '80%',
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    marginBottom: 20,
     alignItems: 'center',
   },
-  buttonText: {
-    color: '#fff',
-    fontSize: 18,
+  statCell: {
+    flex: 1,
+  },
+  statDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: COLORS.border,
+    marginHorizontal: 16,
+  },
+  statLabel: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  statValue: {
+    color: COLORS.textPrimary,
+    fontFamily: MONO_FONT,
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  primaryCta: {
+    ...LAYOUT.primaryButton,
+    paddingVertical: 18,
+    marginBottom: 14,
+  },
+  menuList: {
+    gap: 10,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+  },
+  menuLabel: {
+    color: COLORS.textPrimary,
+    fontFamily: MONO_FONT,
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 2,
+    marginBottom: 3,
+  },
+  menuSub: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  menuIndex: {
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  footerNote: {
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    letterSpacing: 2,
+    textAlign: 'center',
+    marginTop: 28,
   },
 })

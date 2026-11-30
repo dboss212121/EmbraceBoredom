@@ -5,17 +5,14 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Platform,
   NativeSyntheticEvent,
   TextInputKeyPressEventData,
 } from 'react-native'
+import { COLORS } from '../styles/colors'
+import { MONO_FONT } from '../styles/typography'
+import { LAYOUT } from '../styles/layout'
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-const MONO_FONT = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-})
 
 interface InitialsPickerProps {
   onSubmit: (initials: string) => void
@@ -145,18 +142,19 @@ export default function InitialsPicker({
       </View>
 
       <TouchableOpacity
-        style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+        style={[LAYOUT.primaryButton, submitting && styles.submitButtonDisabled]}
         onPress={handleSubmit}
         disabled={submitting}
+        activeOpacity={0.85}
       >
-        <Text style={styles.submitText}>
+        <Text style={LAYOUT.primaryButtonText}>
           {submitting ? 'SAVING...' : 'SUBMIT SCORE'}
         </Text>
       </TouchableOpacity>
 
       {onSkip && (
         <TouchableOpacity style={styles.skipButton} onPress={onSkip} disabled={submitting}>
-          <Text style={styles.skipText}>Skip</Text>
+          <Text style={styles.skipText}>SKIP</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -165,20 +163,17 @@ export default function InitialsPicker({
 
 const styles = StyleSheet.create({
   container: {
+    ...LAYOUT.card,
     alignItems: 'center',
     width: '100%',
-    backgroundColor: '#111',
-    borderWidth: 1,
-    borderColor: '#222',
-    borderRadius: 12,
-    paddingVertical: 20,
+    paddingVertical: 22,
     paddingHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   prompt: {
-    color: '#aaa',
+    color: COLORS.textMuted,
     fontFamily: MONO_FONT,
-    fontSize: 13,
+    fontSize: 11,
     letterSpacing: 3,
     marginBottom: 16,
   },
@@ -198,17 +193,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   arrowText: {
-    color: '#888',
-    fontSize: 16,
+    color: COLORS.textMuted,
+    fontSize: 15,
   },
   letterBox: {
     width: 60,
     height: 68,
-    backgroundColor: '#000',
-    borderWidth: 2,
-    borderColor: '#333',
+    backgroundColor: COLORS.bg,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
     borderRadius: 10,
-    color: '#fff',
+    color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
     fontSize: 36,
     fontWeight: '700',
@@ -216,33 +211,20 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   letterBoxActive: {
-    borderColor: '#fff',
-  },
-  submitButton: {
-    backgroundColor: '#fff',
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 10,
-    width: '100%',
-    alignItems: 'center',
+    borderColor: COLORS.borderBright,
   },
   submitButtonDisabled: {
     opacity: 0.5,
   },
-  submitText: {
-    color: '#000',
-    fontFamily: MONO_FONT,
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 2,
-  },
   skipButton: {
-    marginTop: 12,
+    marginTop: 14,
     paddingVertical: 6,
     paddingHorizontal: 16,
   },
   skipText: {
-    color: '#666',
-    fontSize: 14,
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    letterSpacing: 2,
   },
 })

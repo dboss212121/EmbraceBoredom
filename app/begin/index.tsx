@@ -1,22 +1,47 @@
-import { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { TouchableOpacity, View, Text, StyleSheet, AppState } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../../App'
-import { saveSession } from '../../utils/storage'
+import { getHighScores, saveSession } from '../../utils/storage'
+import { formatArcadeTime } from '../../utils/formattime'
+import { getBoredomWhisper } from '../../utils/philosophy'
+import { COLORS } from '../../styles/colors'
+import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
+import { LAYOUT, MAX_CONTENT_WIDTH } from '../../styles/layout'
 
 export default function BeginBoredomScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const [seconds, setSeconds] = useState(0)
   const [started, setStarted] = useState(false)
+  const [recordToBeat, setRecordToBeat] = useState<number>(0)
 
-  const intervalRef = useRef<number | null>(null)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const startTime = useRef<number>(0)
   const lastTick = useRef<number>(0)
   const appState = useRef(AppState.currentState)
+  const endedRef = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    async function loadRecord() {
+      const scores = await getHighScores()
+      if (active && scores.length > 0) {
+        setRecordToBeat(scores[0].duration)
+      }
+    }
+    loadRecord()
+    return () => {
+      active = false
+      if (intervalRef.current !== null) {
+        clearInterval(intervalRef.current)
+      }
+    }
+  }, [])
 
   const startTimer = () => {
     if (started) return
+    endedRef.current = false
     setStarted(true)
 
     const now = Date.now()
@@ -25,25 +50,20 @@ export default function BeginBoredomScreen() {
 
     intervalRef.current = setInterval(() => {
       const now = Date.now()
-      const diff = now - lastTick.current
-
-      // If diff < 3s → normal tick
-      // If diff >= 3s → screen was locked → still count elapsed time
       const totalElapsed = Math.floor((now - startTime.current) / 1000)
       setSeconds(totalElapsed)
-
       lastTick.current = now
     }, 1000)
   }
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (nextState) => {
+    const sub = AppState.addEventListener('change', nextState => {
       if (!started) return
 
       const prev = appState.current
       appState.current = nextState
 
-      // If app goes to background → user left → end session
+      // If app goes to background -> user left -> end session
       if (prev === 'active' && nextState === 'background') {
         endSession()
       }
@@ -53,63 +73,167 @@ export default function BeginBoredomScreen() {
   }, [started])
 
   const endSession = async () => {
+    if (endedRef.current) return
+    endedRef.current = true
+
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current)
+      intervalRef.current = null
     }
 
-    // Final calculation to ensure accuracy
     const finalSeconds = Math.floor((Date.now() - startTime.current) / 1000)
-
     await saveSession(finalSeconds)
 
     navigation.replace('SessionEnd', { duration: finalSeconds.toString() })
   }
 
+  if (!started) {
+    return (
+      <View style={styles.preContainer}>
+        <View style={styles.preColumn}>
+          <Text style={TYPOGRAPHY.eyebrow}>DISCONNECT PROTOCOL</Text>
+          <Text style={styles.preTitle}>STAY BORED</Text>
+          <Text style={styles.preBody}>
+            Put your thumb down. Do not switch apps. Do not touch the screen.
+            The moment you break, the clock stops.
+          </Text>
+
+          <View style={styles.recordBox}>
+            <Text style={styles.recordLabel}>
+              {recordToBeat > 0 ? 'RECORD TO BEAT' : 'NO RECORD YET'}
+            </Text>
+            <Text style={styles.recordValue}>
+              {recordToBeat > 0 ? formatArcadeTime(recordToBeat) : 'SET THE BAR'}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={LAYOUT.primaryButton}
+            onPress={startTimer}
+            activeOpacity={0.85}
+          >
+            <Text style={LAYOUT.primaryButtonText}>COMMENCE BOREDOM</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={LAYOUT.ghostButton}
+            onPress={() => navigation.navigate('MainMenu')}
+          >
+            <Text style={LAYOUT.ghostButtonText}>← BACK TO MENU</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+
+  const passedRecord = recordToBeat > 0 && seconds > recordToBeat
+
   return (
-    <View style={styles.container}>
-      {!started ? (
-        <TouchableOpacity style={styles.startButton} onPress={startTimer}>
-          <Text style={styles.startText}>Commence Boredom</Text>
-        </TouchableOpacity>
-      ) : (
-        <TouchableOpacity style={styles.fullscreen} onPress={endSession} activeOpacity={1}>
-          <Text style={styles.timer}>{seconds}s</Text>
-          <Text style={styles.hint}>Tap anywhere to end</Text>
-        </TouchableOpacity>
-      )}
-    </View>
+    <TouchableOpacity
+      style={styles.fullscreen}
+      onPress={endSession}
+      activeOpacity={1}
+    >
+      <View style={styles.topStatus}>
+        <Text style={styles.statusTag}>
+          {passedRecord ? 'NEW RECORD PACE' : 'IN PROGRESS'}
+        </Text>
+      </View>
+
+      <View style={styles.centerBlock}>
+        <Text style={styles.timer}>{formatArcadeTime(seconds)}</Text>
+        <Text style={styles.whisper}>{getBoredomWhisper(seconds)}</Text>
+      </View>
+
+      <Text style={styles.hint}>TAP ANYWHERE TO SURRENDER</Text>
+    </TouchableOpacity>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
+  preContainer: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: COLORS.bg,
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 24,
   },
-  startButton: {
-    paddingVertical: 20,
-    paddingHorizontal: 40,
-    backgroundColor: '#222',
-    borderRadius: 10,
+  preColumn: {
+    width: '100%',
+    maxWidth: MAX_CONTENT_WIDTH,
   },
-  startText: {
-    color: '#fff',
-    fontSize: 22,
+  preTitle: {
+    ...TYPOGRAPHY.screenTitle,
+    fontSize: 32,
+    marginTop: 10,
+    marginBottom: 14,
+  },
+  preBody: {
+    color: COLORS.textSecondary,
+    fontSize: 15,
+    lineHeight: 23,
+    marginBottom: 24,
+  },
+  recordBox: {
+    ...LAYOUT.card,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  recordLabel: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    letterSpacing: 2,
+  },
+  recordValue: {
+    color: COLORS.textPrimary,
+    fontFamily: MONO_FONT,
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 2,
   },
   fullscreen: {
     flex: 1,
-    justifyContent: 'center',
+    backgroundColor: COLORS.bg,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 64,
+    paddingBottom: 52,
+  },
+  topStatus: {
+    alignItems: 'center',
+  },
+  statusTag: {
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    letterSpacing: 3,
+  },
+  centerBlock: {
     alignItems: 'center',
   },
   timer: {
-    color: '#fff',
-    fontSize: 48,
-    marginBottom: 12,
+    color: COLORS.textPrimary,
+    fontFamily: MONO_FONT,
+    fontSize: 64,
+    fontWeight: '700',
+    letterSpacing: 4,
+    marginBottom: 18,
+  },
+  whisper: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    letterSpacing: 2.5,
+    textAlign: 'center',
   },
   hint: {
-    color: '#666',
-    fontSize: 16,
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    letterSpacing: 2.5,
   },
 })
