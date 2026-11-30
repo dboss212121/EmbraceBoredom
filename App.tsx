@@ -11,6 +11,7 @@ import CountdownScreen from './app/countdown'
 import BoredomModeScreen from './app/boredom'
 import SessionEndScreen from './app/session-end'
 import ShareBoredomScreen from './app/share'
+import HighscoresScreen from './app/highscores'
 
 export type RootStackParamList = {
   Intro: undefined
@@ -18,6 +19,7 @@ export type RootStackParamList = {
   Begin: undefined
   Why: undefined
   Progress: undefined
+  Highscores: { highlightId?: string } | undefined
   Countdown: undefined
   Boredom: undefined
   SessionEnd: { duration: string }
@@ -35,6 +37,7 @@ export default function App() {
         <Stack.Screen name="Begin" component={BeginBoredomScreen} />
         <Stack.Screen name="Why" component={WhyBoredomScreen} />
         <Stack.Screen name="Progress" component={ProgressScreen} />
+        <Stack.Screen name="Highscores" component={HighscoresScreen} />
         <Stack.Screen name="Countdown" component={CountdownScreen} />
         <Stack.Screen name="Boredom" component={BoredomModeScreen} />
         <Stack.Screen name="SessionEnd" component={SessionEndScreen} />

@@ -21,6 +21,10 @@ export default function MainMenuScreen() {
       <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Progress')}>
         <Text style={styles.buttonText}>Your Progress</Text>
       </TouchableOpacity>
+
+      <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Highscores')}>
+        <Text style={styles.buttonText}>Highscores</Text>
+      </TouchableOpacity>
     </View>
   )
 }

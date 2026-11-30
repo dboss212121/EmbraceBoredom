@@ -22,10 +22,10 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "basePath": "/EmbraceBoredom",
-      "publicPath": "/EmbraceBoredom/",
-
       "bundler": "metro"
+    },
+    "experiments": {
+      "baseUrl": "/EmbraceBoredom"
     },
     "plugins": [
       [
