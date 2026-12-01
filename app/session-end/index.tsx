@@ -13,7 +13,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import type { RootStackParamList } from '../../App'
 import InitialsPicker from '../../components/InitialsPicker'
-import { getHighScoreRank, saveHighScore } from '../../utils/storage'
+import { BoardPlacement, getQualifyingBoards, saveHighScore } from '../../utils/storage'
+import type { GeoRegion } from '../../utils/location'
 import { formatArcadeTime } from '../../utils/formattime'
 import { getSessionVerdict } from '../../utils/philosophy'
 import { COLORS } from '../../styles/colors'
@@ -26,26 +27,28 @@ export default function SessionEndScreen() {
   const { duration } = route.params
   const numericDuration = Number(duration) || 0
 
-  const [qualifyingRank, setQualifyingRank] = useState<number | null>(null)
+  const [region, setRegion] = useState<GeoRegion | null>(null)
+  const [qualifyingBoards, setQualifyingBoards] = useState<BoardPlacement[]>([])
   const [checkingScore, setCheckingScore] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [skipped, setSkipped] = useState(false)
   const [submitted, setSubmitted] = useState<{
     id: string
     initials: string
-    rank: number
+    placements: BoardPlacement[]
   } | null>(null)
 
   useEffect(() => {
     let active = true
-    async function checkHighScore() {
-      const rank = await getHighScoreRank(numericDuration)
+    async function checkHighScores() {
+      const { region: detectedRegion, qualifying } = await getQualifyingBoards(numericDuration)
       if (active) {
-        setQualifyingRank(rank)
+        setRegion(detectedRegion)
+        setQualifyingBoards(qualifying)
         setCheckingScore(false)
       }
     }
-    checkHighScore()
+    checkHighScores()
     return () => {
       active = false
     }
@@ -53,11 +56,11 @@ export default function SessionEndScreen() {
 
   const handleSubmitInitials = async (initials: string) => {
     setSubmitting(true)
-    const result = await saveHighScore(initials, numericDuration)
+    const result = await saveHighScore(initials, numericDuration, region)
     setSubmitted({
       id: result.entry.id,
       initials: result.entry.initials,
-      rank: result.rank,
+      placements: result.placements,
     })
     setSubmitting(false)
   }
@@ -65,13 +68,25 @@ export default function SessionEndScreen() {
   const goHome = () => navigation.replace('MainMenu')
   const goAgain = () => navigation.replace('Begin')
   const goShare = () => navigation.navigate('Share')
-  const goHighscores = () =>
-    navigation.navigate('Highscores', submitted ? { highlightId: submitted.id } : undefined)
+  const goHighscores = () => {
+    const firstScope = submitted?.placements[0]?.scope ?? 'global'
+    navigation.navigate(
+      'Highscores',
+      submitted ? { highlightId: submitted.id, initialScope: firstScope } : undefined
+    )
+  }
 
-  const showInitialsEntry = !checkingScore && qualifyingRank !== null && !submitted && !skipped
+  const showInitialsEntry =
+    !checkingScore && qualifyingBoards.length > 0 && !submitted && !skipped
   const verdict = getSessionVerdict(numericDuration)
+  const topQualification = qualifyingBoards[0]
 
-  if (showInitialsEntry) {
+  if (showInitialsEntry && topQualification) {
+    const scopeTitle =
+      topQualification.scope === 'global'
+        ? 'GLOBAL'
+        : topQualification.label.toUpperCase()
+
     return (
       <KeyboardAvoidingView
         style={LAYOUT.screen}
@@ -85,9 +100,9 @@ export default function SessionEndScreen() {
           <View style={[LAYOUT.column, styles.centerCol]}>
             <View style={styles.recordBadge}>
               <Text style={styles.recordBadgeText}>
-                {qualifyingRank === 1
-                  ? 'NEW #1 RECORD'
-                  : `TOP 10 · RANK #${qualifyingRank}`}
+                {topQualification.rank === 1
+                  ? `NEW #1 · ${scopeTitle}`
+                  : `TOP 10 · ${scopeTitle} #${topQualification.rank}`}
               </Text>
             </View>
 
@@ -115,10 +130,15 @@ export default function SessionEndScreen() {
         <Text style={styles.duration}>{formatArcadeTime(numericDuration)}</Text>
         <Text style={styles.verdict}>{verdict}</Text>
 
-        {submitted && (
+        {submitted && submitted.placements.length > 0 && (
           <View style={styles.savedBanner}>
-            <Text style={styles.savedBannerText}>
-              ETCHED ON THE WALL · {submitted.initials} · #{submitted.rank}
+            <Text style={styles.savedBannerTitle}>
+              ETCHED ON THE WALL · {submitted.initials}
+            </Text>
+            <Text style={styles.savedBannerSub}>
+              {submitted.placements
+                .map(p => `${p.scope === 'global' ? 'GLOBAL' : p.label.toUpperCase()} #${p.rank}`)
+                .join('  ·  ')}
             </Text>
           </View>
         )}
@@ -175,7 +195,8 @@ const styles = StyleSheet.create({
     fontFamily: MONO_FONT,
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 2.5,
+    letterSpacing: 2,
+    textAlign: 'center',
   },
   duration: {
     color: COLORS.textPrimary,
@@ -195,20 +216,30 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   savedBanner: {
+    width: '100%',
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.borderBright,
     borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     marginBottom: 24,
+    alignItems: 'center',
+    gap: 4,
   },
-  savedBannerText: {
+  savedBannerTitle: {
     color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 2.5,
+  },
+  savedBannerSub: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    letterSpacing: 1.5,
+    textAlign: 'center',
   },
   actions: {
     width: '100%',

@@ -2,8 +2,9 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global Top 10 "Wall of Stillness" leaderboard
-    match /leaderboard/top10 {
+    // Global + Regional Top 10 "Wall of Stillness" boards:
+    // top10, country_*, tz_*, state_*
+    match /leaderboard/{boardId} {
       allow read: if true;
       allow write: if request.resource.data.scores is list
                    && request.resource.data.scores.size() <= 10;

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { TouchableOpacity, View, Text, StyleSheet, AppState } from 'react-native'
+import { TouchableOpacity, View, Text, StyleSheet, AppState, Modal } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../../App'
 import { getHighScores, saveSession } from '../../utils/storage'
 import { formatArcadeTime } from '../../utils/formattime'
-import { getBoredomWhisper } from '../../utils/philosophy'
+import { getBoredomWhisper, pickEndConfirmMessage } from '../../utils/philosophy'
 import { getNextTriggeredMilestone } from '../../utils/milestones'
 import MilestonePopup from '../../components/MilestonePopup'
 import { COLORS } from '../../styles/colors'
@@ -24,6 +24,8 @@ export default function BeginBoredomScreen() {
   const [started, setStarted] = useState(false)
   const [recordToBeat, setRecordToBeat] = useState<number>(0)
   const [activePopup, setActivePopup] = useState<ActivePopup | null>(null)
+  const [confirmVisible, setConfirmVisible] = useState(false)
+  const [confirmMessage, setConfirmMessage] = useState('')
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const startTime = useRef<number>(0)
@@ -35,7 +37,7 @@ export default function BeginBoredomScreen() {
   useEffect(() => {
     let active = true
     async function loadRecord() {
-      const scores = await getHighScores()
+      const scores = await getHighScores('global')
       if (active && scores.length > 0) {
         setRecordToBeat(scores[0].duration)
       }
@@ -49,7 +51,7 @@ export default function BeginBoredomScreen() {
     }
   }, [])
 
-  // Trigger growing/fading milestone encouragement popups at 30s, 5m, 15m, 30m, 1h, 2h, 1d, 10d
+  // Trigger growing/fading milestone encouragement popups at all checkpoints
   useEffect(() => {
     if (!started || seconds <= 0) return
 
@@ -73,6 +75,7 @@ export default function BeginBoredomScreen() {
     endedRef.current = false
     triggeredMilestonesRef.current = new Set()
     setActivePopup(null)
+    setConfirmVisible(false)
     setStarted(true)
 
     const now = Date.now()
@@ -103,9 +106,20 @@ export default function BeginBoredomScreen() {
     return () => sub.remove()
   }, [started])
 
+  const handleScreenTap = () => {
+    if (confirmVisible) return
+    setConfirmMessage(pickEndConfirmMessage())
+    setConfirmVisible(true)
+  }
+
+  const handleKeepGoing = () => {
+    setConfirmVisible(false)
+  }
+
   const endSession = async () => {
     if (endedRef.current) return
     endedRef.current = true
+    setConfirmVisible(false)
 
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current)
@@ -161,37 +175,76 @@ export default function BeginBoredomScreen() {
   const passedRecord = recordToBeat > 0 && seconds > recordToBeat
 
   return (
-    <TouchableOpacity
-      style={styles.fullscreen}
-      onPress={endSession}
-      activeOpacity={1}
-    >
-      <View style={styles.topStatus}>
-        <Text style={styles.statusTag}>
-          {passedRecord ? 'NEW RECORD PACE · BREAKING FREE' : 'MIND UNPLUGGED'}
-        </Text>
-      </View>
+    <View style={styles.flex}>
+      <TouchableOpacity
+        style={styles.fullscreen}
+        onPress={handleScreenTap}
+        activeOpacity={1}
+      >
+        <View style={styles.topStatus}>
+          <Text style={styles.statusTag}>
+            {passedRecord ? 'NEW RECORD PACE · BREAKING FREE' : 'MIND UNPLUGGED'}
+          </Text>
+        </View>
 
-      {activePopup && (
-        <MilestonePopup
-          key={activePopup.id}
-          label={activePopup.label}
-          message={activePopup.message}
-          onComplete={handlePopupComplete}
-        />
-      )}
+        {activePopup && !confirmVisible && (
+          <MilestonePopup
+            key={activePopup.id}
+            label={activePopup.label}
+            message={activePopup.message}
+            onComplete={handlePopupComplete}
+          />
+        )}
 
-      <View style={styles.centerBlock}>
-        <Text style={styles.timer}>{formatArcadeTime(seconds)}</Text>
-        <Text style={styles.whisper}>{getBoredomWhisper(seconds)}</Text>
-      </View>
+        <View style={styles.centerBlock}>
+          <Text style={styles.timer}>{formatArcadeTime(seconds)}</Text>
+          <Text style={styles.whisper}>{getBoredomWhisper(seconds)}</Text>
+        </View>
 
-      <Text style={styles.hint}>TAP ANYWHERE TO COMPLETE SESSION</Text>
-    </TouchableOpacity>
+        <Text style={styles.hint}>TAP ANYWHERE TO COMPLETE SESSION</Text>
+      </TouchableOpacity>
+
+      <Modal
+        visible={confirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={handleKeepGoing}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalEyebrow}>STILL RUNNING · {formatArcadeTime(seconds)}</Text>
+            <Text style={styles.modalTitle}>END YOUR SESSION?</Text>
+            <Text style={styles.modalMessage}>{confirmMessage}</Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={LAYOUT.primaryButton}
+                onPress={handleKeepGoing}
+                activeOpacity={0.85}
+              >
+                <Text style={LAYOUT.primaryButtonText}>KEEP GOING</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={LAYOUT.secondaryButton}
+                onPress={endSession}
+                activeOpacity={0.75}
+              >
+                <Text style={LAYOUT.secondaryButtonText}>YES, END SESSION</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
   preContainer: {
     flex: 1,
     backgroundColor: COLORS.bg,
@@ -276,5 +329,50 @@ const styles = StyleSheet.create({
     fontFamily: MONO_FONT,
     fontSize: 11,
     letterSpacing: 2.5,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.86)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center',
+  },
+  modalEyebrow: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 2.5,
+    marginBottom: 10,
+  },
+  modalTitle: {
+    color: COLORS.textPrimary,
+    fontFamily: MONO_FONT,
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: 2,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  modalMessage: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  modalActions: {
+    width: '100%',
+    gap: 10,
   },
 })

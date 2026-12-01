@@ -16,7 +16,7 @@ export const INTRO_SLIDES: IntroSlide[] = [
   {
     code: '01 / 04',
     headline: 'You were never meant to live inside a click cycle.',
-    subtext: 'Flash deals, red badges, and endless feeds are built to keep your mind on a leash.',
+    subtext: 'Autoplay videos, flash deals, and endless feeds are built to keep your mind on a leash.',
   },
   {
     code: '02 / 04',
@@ -102,3 +102,18 @@ export function getSessionVerdict(seconds: number): string {
 export function getPhilosophy(key: keyof typeof PHILOSOPHY) {
   return PHILOSOPHY[key]
 }
+
+// Inspiring prompts shown when a user taps during a session to prevent accidental exits
+export const END_CONFIRM_MESSAGES: string[] = [
+  'Accidental tap, or is the click cycle calling you back? Stay a little longer — you are doing great.',
+  'Every extra second loosens the chains a little more. Push just a bit further if you can.',
+  'The restlessness passes. Your freedom stays. Are you sure you want to stop right now?',
+  'Your mind is unplugging from the noise. Give yourself a few more quiet seconds.',
+  'Nothing on the feed can beat the clarity you are building right here. Keep going?',
+]
+
+export function pickEndConfirmMessage(): string {
+  const idx = Math.floor(Math.random() * END_CONFIRM_MESSAGES.length)
+  return END_CONFIRM_MESSAGES[idx]
+}
+

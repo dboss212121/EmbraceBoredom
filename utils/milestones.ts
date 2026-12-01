@@ -18,6 +18,26 @@ export const MILESTONE_TIERS: MilestoneTier[] = [
     ],
   },
   {
+    seconds: 60, // 1 minute
+    label: '1 MINUTE',
+    messages: [
+      'One full minute unplugged. You are already stronger than the scroll.',
+      'Sixty seconds without a single hit of cheap dopamine. Keep pushing.',
+      'The chains are cracking. Stay right here — your mind is clearing.',
+      'One minute free from corporate noise. You’ve got this.',
+    ],
+  },
+  {
+    seconds: 120, // 2 minutes
+    label: '2 MINUTES',
+    messages: [
+      'Two minutes of stillness. The itch to click is losing its power.',
+      'You are stepping further outside the loop with every breath.',
+      'Two minutes completely unbound. Notice how quiet things feel.',
+      'Keep going — you are training your mind to answer only to you.',
+    ],
+  },
+  {
     seconds: 300, // 5 minutes
     label: '5 MINUTES',
     messages: [
@@ -25,6 +45,16 @@ export const MILESTONE_TIERS: MilestoneTier[] = [
       'Five minutes outside the feed. The corporate noise is fading.',
       'You just outlasted the algorithm. Feel how quiet your mind can be.',
       'The chains are loosening. Your attention belongs to you again.',
+    ],
+  },
+  {
+    seconds: 600, // 10 minutes
+    label: '10 MINUTES',
+    messages: [
+      'Ten minutes unplugged. The click cycle has no hold on you right now.',
+      'You are reclaiming your focus one quiet minute at a time.',
+      'Ten minutes free from flash deals, feeds, and noise. Real strength.',
+      'Your own thoughts are leading again. Push even further.',
     ],
   },
   {

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -9,10 +9,24 @@ import {
   HighScoreEntry,
   isGlobalLeaderboardEnabled,
 } from '../../utils/storage'
+import {
+  detectUserRegion,
+  GeoRegion,
+  getBoardDescriptor,
+  LeaderboardScope,
+  US_TIMEZONES,
+} from '../../utils/location'
 import { formatArcadeTime } from '../../utils/formattime'
 import { COLORS } from '../../styles/colors'
 import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
 import { LAYOUT } from '../../styles/layout'
+
+const SCOPE_TABS: { scope: LeaderboardScope; label: string }[] = [
+  { scope: 'global', label: 'GLOBAL' },
+  { scope: 'country', label: 'COUNTRY' },
+  { scope: 'us_timezone', label: 'US TZ' },
+  { scope: 'state', label: 'STATE' },
+]
 
 function getRankColor(rank: number): string {
   if (rank === 1) return COLORS.rank1
@@ -21,31 +35,73 @@ function getRankColor(rank: number): string {
   return COLORS.rankOther
 }
 
+function formatEntryRegionTag(entry: HighScoreEntry, scope: LeaderboardScope): string | null {
+  if (scope === 'global') {
+    if (entry.stateCode && entry.countryCode) return `${entry.stateCode}·${entry.countryCode}`
+    if (entry.countryCode) return entry.countryCode
+    return null
+  }
+  if (scope === 'country' || scope === 'us_timezone') {
+    return entry.stateCode ?? null
+  }
+  return null
+}
+
 export default function HighscoresScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const route = useRoute<RouteProp<RootStackParamList, 'Highscores'>>()
   const highlightId = route.params?.highlightId
+  const initialScope = route.params?.initialScope ?? 'global'
 
+  const [scope, setScope] = useState<LeaderboardScope>(initialScope)
+  const [region, setRegion] = useState<GeoRegion | null>(null)
+  const [selectedUsTz, setSelectedUsTz] = useState<string | null>(null)
   const [scores, setScores] = useState<HighScoreEntry[]>([])
   const [loading, setLoading] = useState(true)
+
   const isGlobal = isGlobalLeaderboardEnabled()
+
+  useEffect(() => {
+    if (route.params?.initialScope) {
+      setScope(route.params.initialScope)
+    }
+  }, [route.params?.initialScope])
 
   useFocusEffect(
     useCallback(() => {
       let active = true
-      async function loadScores() {
-        const data = await getHighScores()
-        if (active) {
-          setScores(data)
-          setLoading(false)
-        }
+      async function initRegion() {
+        const detected = await detectUserRegion()
+        if (!active) return
+        setRegion(detected)
+        setSelectedUsTz(prev => prev ?? detected.usTimezoneId ?? 'us-eastern')
       }
-      loadScores()
+      initRegion()
       return () => {
         active = false
       }
     }, [])
   )
+
+  useEffect(() => {
+    let active = true
+    async function loadBoard() {
+      setLoading(true)
+      const activeTz = scope === 'us_timezone' ? selectedUsTz ?? region?.usTimezoneId ?? 'us-eastern' : null
+      const data = await getHighScores(scope, region, activeTz)
+      if (active) {
+        setScores(data)
+        setLoading(false)
+      }
+    }
+    loadBoard()
+    return () => {
+      active = false
+    }
+  }, [scope, region, selectedUsTz])
+
+  const activeTzId = scope === 'us_timezone' ? selectedUsTz ?? region?.usTimezoneId ?? 'us-eastern' : null
+  const descriptor = getBoardDescriptor(scope, region, activeTzId)
 
   const formatDate = (iso: string) => {
     const date = new Date(iso)
@@ -62,25 +118,75 @@ export default function HighscoresScreen() {
         <View style={styles.header}>
           <View style={styles.eyebrowRow}>
             <Text style={TYPOGRAPHY.eyebrow}>
-              {isGlobal ? 'GLOBAL TOP 10' : 'LOCAL TOP 10'}
+              {isGlobal ? 'GLOBAL NETWORK' : 'LOCAL BOARD'}
             </Text>
             <View style={styles.syncPill}>
               <Text style={styles.syncPillText}>
-                {isGlobal ? 'LIVE SYNC' : 'FIREBASE NOT SET'}
+                {isGlobal ? 'LIVE SYNC' : 'LOCAL ONLY'}
               </Text>
             </View>
           </View>
           <Text style={styles.title}>WALL OF STILLNESS</Text>
           <Text style={styles.subtitle}>
-            The 10 longest sessions spent free from the click cycle. Beat #10 to claim a spot.
+            Top 10 longest sessions — beat #10 to claim a spot on the board.
           </Text>
         </View>
 
-        {!loading && scores.length === 0 ? (
+        <View style={styles.tabBar}>
+          {SCOPE_TABS.map(tab => {
+            const active = scope === tab.scope
+            return (
+              <TouchableOpacity
+                key={tab.scope}
+                style={[styles.tab, active && styles.tabActive]}
+                onPress={() => setScope(tab.scope)}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+
+        {scope === 'us_timezone' && (
+          <View style={styles.tzRow}>
+            {US_TIMEZONES.map(tz => {
+              const active = activeTzId === tz.id
+              return (
+                <TouchableOpacity
+                  key={tz.id}
+                  style={[styles.tzPill, active && styles.tzPillActive]}
+                  onPress={() => setSelectedUsTz(tz.id)}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.tzPillText, active && styles.tzPillTextActive]}>
+                    {tz.shortLabel}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+          </View>
+        )}
+
+        <View style={styles.regionBanner}>
+          <Text style={styles.regionBannerLabel}>BOARD</Text>
+          <Text style={styles.regionBannerValue}>{descriptor.label.toUpperCase()}</Text>
+        </View>
+
+        {!descriptor.available ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>THE WALL AWAITS ITS FIRST FREE MIND</Text>
+            <Text style={styles.emptyTitle}>REGION UNAVAILABLE</Text>
             <Text style={styles.emptySubtext}>
-              Unplug from the feed, push yourself, and etch your 3-letter initials at #1.
+              Could not detect your {scope === 'state' ? 'state' : 'country'} from your IP address right now. Switch tabs to browse Global or US Timezone boards.
+            </Text>
+          </View>
+        ) : !loading && scores.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>NO RECORDS FOR {descriptor.label.toUpperCase()} YET</Text>
+            <Text style={styles.emptySubtext}>
+              Be the first free mind to claim #1 on this board.
             </Text>
             <TouchableOpacity
               style={LAYOUT.primaryButton}
@@ -103,6 +209,7 @@ export default function HighscoresScreen() {
               const rank = idx + 1
               const isHighlighted = Boolean(highlightId && entry.id === highlightId)
               const rankColor = getRankColor(rank)
+              const regionTag = formatEntryRegionTag(entry, scope)
 
               return (
                 <View
@@ -126,6 +233,7 @@ export default function HighscoresScreen() {
                     >
                       {entry.initials}
                     </Text>
+                    {regionTag && <Text style={styles.regionTag}>{regionTag}</Text>}
                     {isHighlighted && <Text style={styles.newBadge}>NEW</Text>}
                   </View>
 
@@ -173,7 +281,7 @@ export default function HighscoresScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    marginBottom: 24,
+    marginBottom: 20,
   },
   eyebrowRow: {
     flexDirection: 'row',
@@ -204,6 +312,83 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 14,
     lineHeight: 20,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    padding: 4,
+    marginBottom: 12,
+    gap: 4,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 7,
+    alignItems: 'center',
+  },
+  tabActive: {
+    backgroundColor: COLORS.invertedBg,
+  },
+  tabText: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  tabTextActive: {
+    color: COLORS.invertedText,
+  },
+  tzRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 12,
+  },
+  tzPill: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  tzPillActive: {
+    borderColor: COLORS.borderBright,
+    backgroundColor: COLORS.surfaceElevated,
+  },
+  tzPillText: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  tzPillTextActive: {
+    color: COLORS.textPrimary,
+  },
+  regionBanner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    marginBottom: 10,
+  },
+  regionBannerLabel: {
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    letterSpacing: 2,
+  },
+  regionBannerValue: {
+    color: COLORS.textSecondary,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.5,
   },
   board: {
     backgroundColor: COLORS.surface,
@@ -244,17 +429,17 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderBright,
   },
   colRank: {
-    width: 44,
+    width: 40,
   },
   colInitials: {
     flex: 1,
   },
   colTime: {
-    width: 82,
+    width: 78,
     textAlign: 'right',
   },
   colDate: {
-    width: 64,
+    width: 60,
     textAlign: 'right',
   },
   rankText: {
@@ -266,13 +451,20 @@ const styles = StyleSheet.create({
   initialsCell: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexWrap: 'wrap',
   },
   initialsText: {
     fontFamily: MONO_FONT,
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: '700',
-    letterSpacing: 4,
+    letterSpacing: 3,
+  },
+  regionTag: {
+    color: COLORS.textFaint,
+    fontFamily: MONO_FONT,
+    fontSize: 9,
+    letterSpacing: 1,
   },
   newBadge: {
     color: COLORS.invertedText,
@@ -309,7 +501,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     letterSpacing: 2,
     textAlign: 'center',

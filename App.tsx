@@ -12,6 +12,7 @@ import BoredomModeScreen from './app/boredom'
 import SessionEndScreen from './app/session-end'
 import ShareBoredomScreen from './app/share'
 import HighscoresScreen from './app/highscores'
+import type { LeaderboardScope } from './utils/location'
 
 export type RootStackParamList = {
   Intro: undefined
@@ -19,7 +20,7 @@ export type RootStackParamList = {
   Begin: undefined
   Why: undefined
   Progress: undefined
-  Highscores: { highlightId?: string } | undefined
+  Highscores: { highlightId?: string; initialScope?: LeaderboardScope } | undefined
   Countdown: undefined
   Boredom: undefined
   SessionEnd: { duration: string }
