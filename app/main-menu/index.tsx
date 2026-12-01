@@ -51,16 +51,16 @@ export default function MainMenuScreen() {
     >
       <View style={LAYOUT.column}>
         <View style={styles.header}>
-          <Text style={TYPOGRAPHY.eyebrow}>ANTI-DOPAMINE PROTOCOL</Text>
+          <Text style={TYPOGRAPHY.eyebrow}>UNPLUG · FREE YOUR MIND</Text>
           <Text style={styles.title}>EMBRACE{'\n'}BOREDOM</Text>
           <Text style={styles.tagline}>
-            No feed. No noise. Just you against the clock.
+            Built to set you free from click cycles, notifications, and cheap dopamine.
           </Text>
         </View>
 
         <View style={styles.statsStrip}>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel}>RECORD TO BEAT</Text>
+            <Text style={styles.statLabel}>WORLD RECORD</Text>
             <Text style={styles.statValue}>
               {bestTime > 0 ? formatArcadeTime(bestTime) : '--:--'}
               {topInitials ? `  ${topInitials}` : ''}
@@ -68,7 +68,7 @@ export default function MainMenuScreen() {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statCell}>
-            <Text style={styles.statLabel}>SESSIONS</Text>
+            <Text style={styles.statLabel}>YOUR SESSIONS</Text>
             <Text style={styles.statValue}>{sessionCount}</Text>
           </View>
         </View>
@@ -78,7 +78,7 @@ export default function MainMenuScreen() {
           onPress={() => navigation.navigate('Begin')}
           activeOpacity={0.85}
         >
-          <Text style={LAYOUT.primaryButtonText}>BEGIN SESSION  →</Text>
+          <Text style={LAYOUT.primaryButtonText}>BEGIN STILLNESS  →</Text>
         </TouchableOpacity>
 
         <View style={styles.menuList}>
@@ -89,7 +89,7 @@ export default function MainMenuScreen() {
           >
             <View>
               <Text style={styles.menuLabel}>WHY BOREDOM?</Text>
-              <Text style={styles.menuSub}>The anti-scroll manifesto</Text>
+              <Text style={styles.menuSub}>Unplugging from the machine</Text>
             </View>
             <Text style={styles.menuIndex}>01</Text>
           </TouchableOpacity>
@@ -100,8 +100,8 @@ export default function MainMenuScreen() {
             activeOpacity={0.75}
           >
             <View>
-              <Text style={styles.menuLabel}>HIGHSCORES</Text>
-              <Text style={styles.menuSub}>Top 10 endurance records</Text>
+              <Text style={styles.menuLabel}>WALL OF STILLNESS</Text>
+              <Text style={styles.menuSub}>Global Top 10 free minds</Text>
             </View>
             <Text style={styles.menuIndex}>02</Text>
           </TouchableOpacity>
@@ -113,14 +113,14 @@ export default function MainMenuScreen() {
           >
             <View>
               <Text style={styles.menuLabel}>YOUR PROGRESS</Text>
-              <Text style={styles.menuSub}>Weekly stillness log</Text>
+              <Text style={styles.menuSub}>Your journey to freedom</Text>
             </View>
             <Text style={styles.menuIndex}>03</Text>
           </TouchableOpacity>
         </View>
 
         <Text style={styles.footerNote}>
-          THE LONGER YOU LAST, THE QUIETER THE WORLD GETS.
+          EVERY QUIET MINUTE BREAKS ANOTHER LINK IN THE CHAIN.
         </Text>
       </View>
     </ScrollView>

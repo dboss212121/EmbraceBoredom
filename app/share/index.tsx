@@ -41,8 +41,8 @@ export default function ShareBoredomScreen() {
   const formattedBest = bestDuration > 0 ? formatArcadeTime(bestDuration) : '00:00'
   const shareMessage =
     bestDuration > 0
-      ? `I stayed bored for ${formattedBest} on Embrace Boredom${initials ? ` (${initials})` : ''}. No feed. No noise. Think you can beat it?`
-      : `How long can you sit with zero stimulation? Try Embrace Boredom.`
+      ? `I unplugged for ${formattedBest} on Embrace Boredom${initials ? ` (${initials})` : ''}. Break the click cycle and see how long you can free your mind.`
+      : `Break free from notifications and flash deals. See how long you can sit still on Embrace Boredom.`
 
   const handleShare = async () => {
     if (Platform.OS === 'web') {
@@ -72,17 +72,17 @@ export default function ShareBoredomScreen() {
     >
       <View style={LAYOUT.column}>
         <View style={styles.header}>
-          <Text style={TYPOGRAPHY.eyebrow}>SPREAD THE SILENCE</Text>
-          <Text style={styles.title}>CHALLENGE A FRIEND</Text>
+          <Text style={TYPOGRAPHY.eyebrow}>SHARE THE FREEDOM</Text>
+          <Text style={styles.title}>INVITE A FRIEND</Text>
         </View>
 
         <View style={styles.receiptCard}>
-          <Text style={styles.receiptEyebrow}>EMBRACE BOREDOM // RECORD</Text>
+          <Text style={styles.receiptEyebrow}>EMBRACE BOREDOM // UNPLUGGED</Text>
           <View style={LAYOUT.divider} />
           <Text style={styles.receiptTime}>{formattedBest}</Text>
           {initials && <Text style={styles.receiptInitials}>{initials}</Text>}
           <Text style={styles.receiptQuote}>
-            &ldquo;No feed. No noise. Just a clock. Think you can sit still longer than I did?&rdquo;
+            &ldquo;Step out of the click cycle. Free your mind from notifications and flash deals — see how long you can stay still.&rdquo;
           </Text>
         </View>
 
@@ -93,7 +93,7 @@ export default function ShareBoredomScreen() {
             activeOpacity={0.85}
           >
             <Text style={LAYOUT.primaryButtonText}>
-              {copied ? 'COPIED TO CLIPBOARD' : 'COPY / SHARE DARE'}
+              {copied ? 'COPIED TO CLIPBOARD' : 'COPY / SHARE INVITE'}
             </Text>
           </TouchableOpacity>
 
@@ -102,7 +102,7 @@ export default function ShareBoredomScreen() {
             onPress={() => navigation.navigate('Highscores')}
             activeOpacity={0.75}
           >
-            <Text style={LAYOUT.secondaryButtonText}>VIEW HIGHSCORES</Text>
+            <Text style={LAYOUT.secondaryButtonText}>WALL OF STILLNESS</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

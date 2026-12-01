@@ -4,7 +4,11 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import type { RootStackParamList } from '../../App'
-import { getHighScores, HighScoreEntry } from '../../utils/storage'
+import {
+  getHighScores,
+  HighScoreEntry,
+  isGlobalLeaderboardEnabled,
+} from '../../utils/storage'
 import { formatArcadeTime } from '../../utils/formattime'
 import { COLORS } from '../../styles/colors'
 import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
@@ -24,6 +28,7 @@ export default function HighscoresScreen() {
 
   const [scores, setScores] = useState<HighScoreEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const isGlobal = isGlobalLeaderboardEnabled()
 
   useFocusEffect(
     useCallback(() => {
@@ -55,18 +60,27 @@ export default function HighscoresScreen() {
     >
       <View style={LAYOUT.column}>
         <View style={styles.header}>
-          <Text style={TYPOGRAPHY.eyebrow}>HALL OF STILLNESS</Text>
-          <Text style={styles.title}>HIGH SCORES</Text>
+          <View style={styles.eyebrowRow}>
+            <Text style={TYPOGRAPHY.eyebrow}>
+              {isGlobal ? 'GLOBAL TOP 10' : 'LOCAL TOP 10'}
+            </Text>
+            <View style={styles.syncPill}>
+              <Text style={styles.syncPillText}>
+                {isGlobal ? 'LIVE SYNC' : 'FIREBASE NOT SET'}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.title}>WALL OF STILLNESS</Text>
           <Text style={styles.subtitle}>
-            Top 10 longest sessions without breaking.
+            The 10 longest sessions spent free from the click cycle. Beat #10 to claim a spot.
           </Text>
         </View>
 
         {!loading && scores.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>THE BOARD IS EMPTY</Text>
+            <Text style={styles.emptyTitle}>THE WALL AWAITS ITS FIRST FREE MIND</Text>
             <Text style={styles.emptySubtext}>
-              Nobody has claimed #1 yet. Sit with the clock and carve your initials in.
+              Unplug from the feed, push yourself, and etch your 3-letter initials at #1.
             </Text>
             <TouchableOpacity
               style={LAYOUT.primaryButton}
@@ -141,7 +155,7 @@ export default function HighscoresScreen() {
               onPress={() => navigation.navigate('Begin')}
               activeOpacity={0.85}
             >
-              <Text style={LAYOUT.primaryButtonText}>BEAT THE BOARD  →</Text>
+              <Text style={LAYOUT.primaryButtonText}>PUSH FURTHER  →</Text>
             </TouchableOpacity>
           )}
 
@@ -161,15 +175,35 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: 24,
   },
+  eyebrowRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  syncPill: {
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  syncPillText: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+  },
   title: {
     ...TYPOGRAPHY.screenTitle,
-    fontSize: 30,
+    fontSize: 28,
     marginTop: 8,
     marginBottom: 8,
   },
   subtitle: {
     color: COLORS.textMuted,
     fontSize: 14,
+    lineHeight: 20,
   },
   board: {
     backgroundColor: COLORS.surface,
@@ -275,9 +309,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: COLORS.textPrimary,
     fontFamily: MONO_FONT,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 3,
+    letterSpacing: 2,
+    textAlign: 'center',
     marginBottom: 10,
   },
   emptySubtext: {

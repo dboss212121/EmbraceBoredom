@@ -18,7 +18,7 @@ export default function WhyBoredomScreen() {
     >
       <View style={LAYOUT.column}>
         <View style={styles.header}>
-          <Text style={TYPOGRAPHY.eyebrow}>MANIFESTO // 00</Text>
+          <Text style={TYPOGRAPHY.eyebrow}>THE LIBERATION MANIFESTO</Text>
           <Text style={styles.title}>WHY BOREDOM?</Text>
           <Text style={styles.lead}>{MANIFESTO_LEAD}</Text>
         </View>
@@ -36,16 +36,16 @@ export default function WhyBoredomScreen() {
         </View>
 
         <View style={styles.challengeBox}>
-          <Text style={styles.challengeEyebrow}>THE DARE</Text>
+          <Text style={styles.challengeEyebrow}>STEP OUTSIDE THE LOOP</Text>
           <Text style={styles.challengeText}>
-            Think you aren&apos;t hooked? Put your thumb down and prove it.
+            You are stronger than the algorithm. Push yourself and see how far your freedom goes.
           </Text>
           <TouchableOpacity
             style={LAYOUT.primaryButton}
             onPress={() => navigation.navigate('Begin')}
             activeOpacity={0.85}
           >
-            <Text style={LAYOUT.primaryButtonText}>PROVE IT — BEGIN  →</Text>
+            <Text style={LAYOUT.primaryButtonText}>FREE YOUR MIND — BEGIN  →</Text>
           </TouchableOpacity>
         </View>
 

@@ -111,14 +111,14 @@ export default function SessionEndScreen() {
       contentContainerStyle={LAYOUT.centeredContent}
     >
       <View style={[LAYOUT.column, styles.centerCol]}>
-        <Text style={TYPOGRAPHY.eyebrow}>SESSION TERMINATED</Text>
+        <Text style={TYPOGRAPHY.eyebrow}>SESSION COMPLETE</Text>
         <Text style={styles.duration}>{formatArcadeTime(numericDuration)}</Text>
         <Text style={styles.verdict}>{verdict}</Text>
 
         {submitted && (
           <View style={styles.savedBanner}>
             <Text style={styles.savedBannerText}>
-              LOGGED AS {submitted.initials} · #{submitted.rank}
+              ETCHED ON THE WALL · {submitted.initials} · #{submitted.rank}
             </Text>
           </View>
         )}
@@ -129,7 +129,7 @@ export default function SessionEndScreen() {
             onPress={goAgain}
             activeOpacity={0.85}
           >
-            <Text style={LAYOUT.primaryButtonText}>GO LONGER  →</Text>
+            <Text style={LAYOUT.primaryButtonText}>PUSH FURTHER  →</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -138,7 +138,7 @@ export default function SessionEndScreen() {
             activeOpacity={0.75}
           >
             <Text style={LAYOUT.secondaryButtonText}>
-              {submitted ? 'VIEW HIGHSCORES' : 'HIGHSCORES'}
+              {submitted ? 'VIEW WALL OF STILLNESS' : 'WALL OF STILLNESS'}
             </Text>
           </TouchableOpacity>
 
@@ -147,7 +147,7 @@ export default function SessionEndScreen() {
             onPress={goShare}
             activeOpacity={0.75}
           >
-            <Text style={LAYOUT.secondaryButtonText}>CHALLENGE A FRIEND</Text>
+            <Text style={LAYOUT.secondaryButtonText}>INVITE A FRIEND TO UNPLUG</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={LAYOUT.ghostButton} onPress={goHome}>

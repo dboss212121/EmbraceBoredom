@@ -1,4 +1,4 @@
-// Core counterculture philosophy and messaging across the app
+// Core positive liberation philosophy and messaging across the app
 
 export interface IntroSlide {
   code: string
@@ -15,49 +15,49 @@ export interface ManifestoBlock {
 export const INTRO_SLIDES: IntroSlide[] = [
   {
     code: '01 / 04',
-    headline: 'Every app on your phone is built to hijack your mind.',
-    subtext: 'Infinite feeds. Algorithmic bait. Manufactured urgency.',
+    headline: 'You were never meant to live inside a click cycle.',
+    subtext: 'Flash deals, red badges, and endless feeds are built to keep your mind on a leash.',
   },
   {
     code: '02 / 04',
-    headline: 'They bet you cannot sit still for sixty seconds.',
-    subtext: 'Every spare moment has been monetized into cheap dopamine.',
+    headline: 'Consumerism thrives when you never pause to think.',
+    subtext: 'Every notification pulls you back into someone else’s agenda. Stillness is how you unplug.',
   },
   {
     code: '03 / 04',
-    headline: 'This app gives you nothing.',
-    subtext: 'No feed. No likes. No noise. Just a clock and your own thoughts.',
+    headline: 'This app was built to set your mind free.',
+    subtext: 'No feeds. No flash sales. No dopamine traps. Just quiet space to reclaim who you really are.',
   },
   {
     code: '04 / 04',
-    headline: 'How long can you stay bored before you break?',
-    subtext: 'Reclaim your attention. Enter the void.',
+    headline: 'Push yourself. Break the chains one minute at a time.',
+    subtext: 'Step out of the machine. See how long you can stay free.',
   },
 ]
 
 export const MANIFESTO_LEAD =
-  'Your attention is the most harvested resource on earth. In a world engineered to keep you numb and scrolling, doing nothing is an act of rebellion.'
+  'Modern consumerism wants your mind locked in a loop of notifications, flash deals, and endless click cycles. This app was built to help you unplug — and set your mind free.'
 
 export const MANIFESTO_BLOCKS: ManifestoBlock[] = [
   {
     number: '01',
-    title: 'THE DOPAMINE SLOT MACHINE',
-    body: 'Pull to refresh. Autoplay next. Short-form loops calibrated to the millisecond. Instant gratification does not cure boredom — it destroys your tolerance for reality.',
+    title: 'SEEING THE MATRIX',
+    body: 'Corporate algorithms are engineered to keep you clicking, buying, and reacting on autopilot. They call it engagement; in reality, it is a cage built out of cheap dopamine and artificial urgency.',
   },
   {
     number: '02',
-    title: 'THE FIRST 30 SECONDS',
-    body: 'At first, silence feels like withdrawal. Your thumb twitches for a feed, a message, any hit of noise. That restlessness is not a flaw — it is the detox. Stay past the itch.',
+    title: 'BREAKING THE CHAINS',
+    body: 'Every time you choose stillness over a notification or flash sale, you weaken the pull. That restless feeling in the first minute is not failure — it is the sound of old programming loosening its grip.',
   },
   {
     number: '03',
-    title: 'WHERE ORIGINAL THOUGHT LIVES',
-    body: 'No breakthrough was ever born mid-scroll. When you starve your brain of cheap stimulation, the static clears and your own signal finally comes back online.',
+    title: 'AWAKENING WHO YOU ARE',
+    body: 'Beyond the constant noise is the person you were meant to be — creative, grounded, and self-directed. Boredom is not emptiness; it is the doorway back to your own voice.',
   },
   {
     number: '04',
-    title: 'NO TRICKS. JUST THE CLOCK.',
-    body: 'No streaks to buy. No confetti. No notifications begging you to come back. Just a black screen, a ticking second hand, and one honest test: how long can you sit with yourself before you tap out?',
+    title: 'PUSHING YOURSELF FURTHER',
+    body: 'Start with thirty seconds. Then five minutes. Then an hour. Every quiet session is a victory of self-mastery — slowly breaking the chains of corporate agendas and proving your mind belongs to you.',
   },
 ]
 
@@ -67,27 +67,35 @@ export const PHILOSOPHY = {
   intro3: INTRO_SLIDES[3].headline,
   why: MANIFESTO_LEAD,
   encouragement:
-    'Stay with the stillness. Let the itch rise and pass. You are taking your mind back.',
+    'Breathe through the restlessness. You are unplugging from the machine and reclaiming your mind.',
 }
 
-// Dynamic whisper shown while enduring a boredom session
+// Positive, empowering whisper shown beneath the clock during a session
 export function getBoredomWhisper(seconds: number): string {
-  if (seconds < 15) return 'DO NOT REACH FOR ANYTHING.'
-  if (seconds < 45) return 'THE ITCH IS PEAKING. STAY.'
-  if (seconds < 90) return 'MOST PEOPLE ALREADY BROKE.'
-  if (seconds < 180) return 'THE STATIC IS FADING.'
-  if (seconds < 300) return 'YOU OWN THIS MINUTE.'
-  if (seconds < 600) return 'PURE STILLNESS. KEEP GOING.'
-  return 'UNBREAKABLE.'
+  if (seconds < 30) return 'UNPLUGGING FROM THE CLICK CYCLE...'
+  if (seconds < 300) return 'FEEL THE CHAINS LOOSEN. KEEP GOING.'
+  if (seconds < 900) return 'UNFETTERED. YOUR MIND IS WAKING UP.'
+  if (seconds < 1800) return 'THE CORPORATE NOISE HAS NO HOLD HERE.'
+  if (seconds < 3600) return 'DEEP CLARITY. YOU OWN YOUR ATTENTION.'
+  if (seconds < 7200) return 'ONE HOUR FREE. PURE SELF-MASTERY.'
+  return 'BEYOND THE MATRIX. TRULY FREE.'
 }
 
-// Post-session verdict challenging the user to go longer
+// Positive post-session reflection encouraging the user to push further
 export function getSessionVerdict(seconds: number): string {
-  if (seconds < 15) return 'The algorithm won that round. Sit longer next time.'
-  if (seconds < 60) return 'You felt the itch. Push past a full minute next.'
-  if (seconds < 180) return 'Longer than most can bear without a feed.'
-  if (seconds < 300) return 'The noise broke before you did.'
-  return 'Rare stillness. Your attention belongs to you.'
+  if (seconds < 30) {
+    return 'Every journey out of the loop begins with a single step. Push past 30 seconds next time.'
+  }
+  if (seconds < 300) {
+    return 'You started breaking the chains. Keep pushing — real freedom opens up past five minutes.'
+  }
+  if (seconds < 900) {
+    return 'You stepped outside the click cycle and stayed steady. Your mind is growing stronger.'
+  }
+  if (seconds < 3600) {
+    return 'Unfettered and present. You are reclaiming your attention from corporate noise.'
+  }
+  return 'True mental sovereignty. You are breaking free from the Matrix.'
 }
 
 // Retrieves a specific philosophy block

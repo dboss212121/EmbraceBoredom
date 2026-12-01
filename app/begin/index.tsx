@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { TouchableOpacity, View, Text, StyleSheet, AppState } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -6,21 +6,31 @@ import type { RootStackParamList } from '../../App'
 import { getHighScores, saveSession } from '../../utils/storage'
 import { formatArcadeTime } from '../../utils/formattime'
 import { getBoredomWhisper } from '../../utils/philosophy'
+import { getNextTriggeredMilestone } from '../../utils/milestones'
+import MilestonePopup from '../../components/MilestonePopup'
 import { COLORS } from '../../styles/colors'
 import { MONO_FONT, TYPOGRAPHY } from '../../styles/typography'
 import { LAYOUT, MAX_CONTENT_WIDTH } from '../../styles/layout'
+
+interface ActivePopup {
+  id: number
+  label: string
+  message: string
+}
 
 export default function BeginBoredomScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const [seconds, setSeconds] = useState(0)
   const [started, setStarted] = useState(false)
   const [recordToBeat, setRecordToBeat] = useState<number>(0)
+  const [activePopup, setActivePopup] = useState<ActivePopup | null>(null)
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const startTime = useRef<number>(0)
   const lastTick = useRef<number>(0)
   const appState = useRef(AppState.currentState)
   const endedRef = useRef(false)
+  const triggeredMilestonesRef = useRef<Set<number>>(new Set())
 
   useEffect(() => {
     let active = true
@@ -39,9 +49,30 @@ export default function BeginBoredomScreen() {
     }
   }, [])
 
+  // Trigger growing/fading milestone encouragement popups at 30s, 5m, 15m, 30m, 1h, 2h, 1d, 10d
+  useEffect(() => {
+    if (!started || seconds <= 0) return
+
+    const milestone = getNextTriggeredMilestone(seconds, triggeredMilestonesRef.current)
+    if (milestone) {
+      triggeredMilestonesRef.current.add(milestone.seconds)
+      setActivePopup({
+        id: milestone.seconds,
+        label: milestone.label,
+        message: milestone.message,
+      })
+    }
+  }, [seconds, started])
+
+  const handlePopupComplete = useCallback(() => {
+    setActivePopup(null)
+  }, [])
+
   const startTimer = () => {
     if (started) return
     endedRef.current = false
+    triggeredMilestonesRef.current = new Set()
+    setActivePopup(null)
     setStarted(true)
 
     const now = Date.now()
@@ -91,16 +122,17 @@ export default function BeginBoredomScreen() {
     return (
       <View style={styles.preContainer}>
         <View style={styles.preColumn}>
-          <Text style={TYPOGRAPHY.eyebrow}>DISCONNECT PROTOCOL</Text>
-          <Text style={styles.preTitle}>STAY BORED</Text>
+          <Text style={TYPOGRAPHY.eyebrow}>UNPLUG FROM THE LOOP</Text>
+          <Text style={styles.preTitle}>FREE YOUR MIND</Text>
           <Text style={styles.preBody}>
-            Put your thumb down. Do not switch apps. Do not touch the screen.
-            The moment you break, the clock stops.
+            Step away from notifications, flash deals, and click cycles. Let the
+            clock run and push yourself — every quiet second breaks another link
+            in the chain.
           </Text>
 
           <View style={styles.recordBox}>
             <Text style={styles.recordLabel}>
-              {recordToBeat > 0 ? 'RECORD TO BEAT' : 'NO RECORD YET'}
+              {recordToBeat > 0 ? 'GLOBAL #1 TO BEAT' : 'NO RECORD YET'}
             </Text>
             <Text style={styles.recordValue}>
               {recordToBeat > 0 ? formatArcadeTime(recordToBeat) : 'SET THE BAR'}
@@ -112,7 +144,7 @@ export default function BeginBoredomScreen() {
             onPress={startTimer}
             activeOpacity={0.85}
           >
-            <Text style={LAYOUT.primaryButtonText}>COMMENCE BOREDOM</Text>
+            <Text style={LAYOUT.primaryButtonText}>BEGIN STILLNESS</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -136,16 +168,25 @@ export default function BeginBoredomScreen() {
     >
       <View style={styles.topStatus}>
         <Text style={styles.statusTag}>
-          {passedRecord ? 'NEW RECORD PACE' : 'IN PROGRESS'}
+          {passedRecord ? 'NEW RECORD PACE · BREAKING FREE' : 'MIND UNPLUGGED'}
         </Text>
       </View>
+
+      {activePopup && (
+        <MilestonePopup
+          key={activePopup.id}
+          label={activePopup.label}
+          message={activePopup.message}
+          onComplete={handlePopupComplete}
+        />
+      )}
 
       <View style={styles.centerBlock}>
         <Text style={styles.timer}>{formatArcadeTime(seconds)}</Text>
         <Text style={styles.whisper}>{getBoredomWhisper(seconds)}</Text>
       </View>
 
-      <Text style={styles.hint}>TAP ANYWHERE TO SURRENDER</Text>
+      <Text style={styles.hint}>TAP ANYWHERE TO COMPLETE SESSION</Text>
     </TouchableOpacity>
   )
 }

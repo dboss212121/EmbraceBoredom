@@ -46,10 +46,10 @@ export default function ProgressScreen() {
     >
       <View style={LAYOUT.column}>
         <View style={styles.header}>
-          <Text style={TYPOGRAPHY.eyebrow}>STILLNESS LOG</Text>
+          <Text style={TYPOGRAPHY.eyebrow}>JOURNEY TO FREEDOM</Text>
           <Text style={styles.title}>YOUR PROGRESS</Text>
           <Text style={styles.subtitle}>
-            Every second here is a second reclaimed from the feed.
+            Every quiet minute breaks another link in the click cycle.
           </Text>
         </View>
 
